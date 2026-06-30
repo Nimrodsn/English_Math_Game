@@ -1,20 +1,22 @@
 import { useState, useEffect } from 'react'
+import { loadProgress, saveProgress } from '../lib/gameSync'
 
 const INITIAL_STATE = {
-  screen: 'map', // 'map' | 'battle' | 'victory' | 'gameover' | 'levelcomplete'
-  currentWorld: null, // 'math' | 'english'
+  screen: 'map',
+  currentWorld: null,
   currentLevel: 1,
   hearts: 3,
   score: 0,
   streak: 0,
   coins: 0,
-  worldProgress: { math: 0, english: 0 }, // highest completed level per world
+  worldProgress: { math: 0, english: 0 },
   questionIndex: 0,
   correctInBattle: 0,
-  feedback: null, // 'correct' | 'wrong' | null
+  feedback: null,
+  synced: false,
 }
 
-function loadState() {
+function loadLocalState() {
   try {
     const saved = localStorage.getItem('heroquest-save')
     if (saved) {
@@ -26,11 +28,25 @@ function loadState() {
 }
 
 export function useGameState() {
-  const [state, setState] = useState(loadState)
+  const [state, setState] = useState(loadLocalState)
 
+  // On mount: try to load from Supabase (may have higher score from another device)
+  useEffect(() => {
+    loadProgress().then(remote => {
+      if (!remote) return
+      setState(s => {
+        const useRemote = remote.score > s.score
+        const merged = useRemote ? remote : { score: s.score, coins: s.coins, worldProgress: s.worldProgress }
+        return { ...s, ...merged, synced: true }
+      })
+    })
+  }, [])
+
+  // Save to localStorage + Supabase whenever persistent state changes
   useEffect(() => {
     const { worldProgress, score, coins } = state
     localStorage.setItem('heroquest-save', JSON.stringify({ worldProgress, score, coins }))
+    saveProgress({ score, coins, worldProgress })
   }, [state.worldProgress, state.score, state.coins])
 
   function startBattle(world, level) {
@@ -47,7 +63,7 @@ export function useGameState() {
     }))
   }
 
-  function answerQuestion(isCorrect, questions) {
+  function answerQuestion(isCorrect) {
     setState(s => {
       const newStreak = isCorrect ? s.streak + 1 : 0
       const newHearts = isCorrect ? s.hearts : s.hearts - 1
@@ -68,9 +84,7 @@ export function useGameState() {
         coins: isCorrect ? s.coins + 5 : s.coins,
       }
 
-      if (newHearts <= 0) {
-        return { ...nextState, screen: 'gameover' }
-      }
+      if (newHearts <= 0) return { ...nextState, screen: 'gameover' }
 
       if (newCorrect >= QUESTIONS_TO_WIN) {
         const newProgress = { ...s.worldProgress }
@@ -102,10 +116,5 @@ export function useGameState() {
     setState(s => ({ ...s, screen: 'map', feedback: null }))
   }
 
-  function resetGame() {
-    localStorage.removeItem('heroquest-save')
-    setState({ ...INITIAL_STATE })
-  }
-
-  return { state, startBattle, answerQuestion, nextQuestion, goToMap, resetGame }
+  return { state, startBattle, answerQuestion, nextQuestion, goToMap }
 }

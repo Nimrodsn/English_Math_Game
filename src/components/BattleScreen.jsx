@@ -47,7 +47,7 @@ export default function BattleScreen({ world, level, hearts, score, streak, corr
   function handleAnswer(option) {
     if (feedback) return
     const correct = option === question.answer
-    onAnswer(correct, questions)
+    onAnswer(correct)
   }
 
   function handleNext() {
