@@ -94,15 +94,15 @@ export default function BattleScreen({ world, level, hearts, score, streak, corr
 
         {/* Passage (for reading comprehension) */}
         {question.passage && (
-          <div className="bg-white/10 border border-white/20 rounded-2xl p-4 max-w-md w-full text-white text-sm leading-relaxed text-left">
-            <div className="text-white/50 text-xs mb-2 text-right">📖 קרא/י:</div>
+          <div dir="ltr" className="bg-white/10 border border-white/20 rounded-2xl p-4 max-w-md w-full text-white text-sm leading-relaxed text-left">
+            <div dir="rtl" className="text-white/50 text-xs mb-2 text-right">📖 קרא/י:</div>
             {question.passage}
           </div>
         )}
 
         {/* Question */}
         <div className={`bg-white/10 border-2 ${feedback === 'correct' ? 'border-green-400' : feedback === 'wrong' ? 'border-red-400' : 'border-white/30'} rounded-2xl p-5 max-w-md w-full text-center transition-colors`}>
-          <p className="text-white text-xl font-bold leading-relaxed">{question.q}</p>
+          <p dir="ltr" className="text-white text-xl font-bold leading-relaxed">{question.q}</p>
         </div>
 
         {/* Options */}
